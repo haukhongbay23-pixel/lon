@@ -1,0 +1,120 @@
+local ScreenGui = Instance.new("ScreenGui")
+local OpenButton = Instance.new("ImageButton")
+local MainFrame = Instance.new("Frame")
+local UICorner1 = Instance.new("UICorner")
+local UICorner2 = Instance.new("UICorner")
+local FarmButton = Instance.new("TextButton")
+
+
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+OpenButton.Parent = ScreenGui
+OpenButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+OpenButton.Size = UDim2.new(0, 50, 0, 50)
+OpenButton.Position = UDim2.new(0.05, 0, 0.4, 0)
+OpenButton.Image = "rbxassetid://102160839482252"
+OpenButton.Draggable = true
+OpenButton.Active = true
+
+UICorner1.Parent = OpenButton
+UICorner1.CornerRadius = UDim.new(1, 0)
+
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Size = UDim2.new(0, 300, 0, 200)
+MainFrame.Position = UDim2.new(0.35, 0, 0.3, 0)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+UICorner2.Parent = MainFrame
+UICorner2.CornerRadius = UDim.new(0, 15)
+
+
+FarmButton.Parent = MainFrame
+FarmButton.Size = UDim2.new(0, 200, 0, 50)
+FarmButton.Position = UDim2.new(0.16, 0, 0.3, 0)
+FarmButton.Text = "AUTO FARM : OFF"
+FarmButton.BackgroundColor3 = Color3.fromRGB(150,0,0)
+FarmButton.TextColor3 = Color3.fromRGB(255,255,255)
+FarmButton.TextScaled = true
+
+
+OpenButton.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+end)
+
+
+local AutoFarm = false
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+function GetNearestMob()
+	local nearest
+	local dist = math.huge
+	
+	for _,v in pairs(workspace.Enemies:GetChildren()) do
+		if v:FindFirstChild("Humanoid")
+		and v:FindFirstChild("HumanoidRootPart")
+		and v.Humanoid.Health > 0 then
+			
+			local magnitude = (v.HumanoidRootPart.Position - 
+				LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+			
+			if magnitude < dist then
+				dist = magnitude
+				nearest = v
+			end
+		end
+	end
+	return nearest
+end
+
+function BringMobs()
+	for _,v in pairs(workspace.Enemies:GetChildren()) do
+		if v:FindFirstChild("Humanoid")
+		and v:FindFirstChild("HumanoidRootPart")
+		and v.Humanoid.Health > 0 then
+			
+			v.HumanoidRootPart.CFrame =
+				LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,-6)
+				
+			v.Humanoid:ChangeState(11)
+		end
+	end
+end
+
+spawn(function()
+	while wait(0.2) do
+		if AutoFarm then
+			pcall(function()
+				local mob = GetNearestMob()
+				if mob then
+					LocalPlayer.Character.HumanoidRootPart.CFrame =
+						mob.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+					
+					BringMobs()
+					
+					
+					game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+					wait(0.1)
+					game:GetService("VirtualUser"):Button1Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+				end
+			end)
+		end
+	end
+end)
+
+
+FarmButton.MouseButton1Click:Connect(function()
+	AutoFarm = not AutoFarm
+	
+	if AutoFarm then
+		FarmButton.Text = "AUTO FARM : ON"
+		FarmButton.BackgroundColor3 = Color3.fromRGB(0,150,0)
+	else
+		FarmButton.Text = "AUTO FARM : OFF"
+		FarmButton.BackgroundColor3 = Color3.fromRGB(150,0,0)
+	end
+end)
